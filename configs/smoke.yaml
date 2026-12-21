@@ -1,0 +1,30 @@
+# Fast local CPU smoke benchmark (~30-60 seconds)
+strategy: factored
+mode: analytical
+seeds: 2
+
+canonical_arm: panda
+canonical_hand: builtin
+canonical_controller: osc_pose
+
+arms:
+  - panda
+  - ur5e
+  - iiwa14
+
+hands:
+  - builtin
+  - allegro_hand
+  - leap_hand
+
+controllers:
+  - ik_dls
+  - osc_pose
+  - joint_pd
+  - var_impedance
+
+tasks:
+  - reach
+  - track_circle
+  - push_cube
+  - in_hand_reorient

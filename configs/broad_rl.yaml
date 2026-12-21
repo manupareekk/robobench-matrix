@@ -1,0 +1,38 @@
+# Broad Cartesian RL sweep across canonical arms, hands, controllers, and tasks
+# Use on multi-GPU node or Google TRC TPU quota
+strategy: cartesian
+mode: rl_mjx
+seeds: 3
+
+arms:
+  - panda
+  - ur5e
+  - iiwa14
+  - xarm7
+  - gen3
+  - so_arm100
+
+hands:
+  - builtin
+  - robotiq_2f85
+  - allegro_hand
+  - leap_hand
+  - shadow_hand
+  - ability_hand
+
+controllers:
+  - ik_dls
+  - osc_pose
+  - joint_pd
+  - var_impedance
+
+tasks:
+  - reach
+  - push_cube
+  - lift_cube
+  - pick_place
+  - stack_cubes
+  - peg_insert
+  - drawer_open
+  - door_open
+  - in_hand_reorient

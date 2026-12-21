@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robobench-matrix"
+version = "0.1.0"
+description = "Cross-embodiment benchmark matrix for open-source robot arms, hands, controllers, and manipulation tasks in MuJoCo/MJX"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "mujoco>=3.2.0",
+    "robot_descriptions>=2.0.0",
+    "numpy>=1.26.0",
+    "scipy>=1.11.0",
+    "pyyaml>=6.0",
+    "tabulate>=0.9.0",
+]
+
+[project.optional-dependencies]
+rl = [
+    "mujoco-mjx>=3.2.0",
+    "jax>=0.4.30",
+    "flax>=0.8.5",
+    "optax>=0.2.3",
+    "brax>=0.10.5",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+robobench = "robobench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

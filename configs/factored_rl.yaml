@@ -1,0 +1,46 @@
+# Factored GPU RL benchmark sweep (~200-500 A100-eq GPU-hrs)
+# Designed to fit inside AWS ($200) + GCP ($300) starter credits on L4 Spot VMs
+strategy: factored
+mode: rl_mjx
+seeds: 3
+
+canonical_arm: panda
+canonical_hand: builtin
+canonical_controller: osc_pose
+
+arms:
+  - panda
+  - fr3
+  - ur5e
+  - iiwa14
+  - xarm7
+  - gen3
+  - piper
+  - so_arm100
+  - widow
+
+hands:
+  - builtin
+  - robotiq_2f85
+  - allegro_hand
+  - leap_hand
+  - shadow_hand
+  - ability_hand
+  - aero_hand_open
+
+controllers:
+  - ik_dls
+  - osc_pose
+  - joint_pd
+  - var_impedance
+
+tasks:
+  - reach
+  - push_cube
+  - lift_cube
+  - pick_place
+  - stack_cubes
+  - peg_insert
+  - drawer_open
+  - door_open
+  - in_hand_reorient

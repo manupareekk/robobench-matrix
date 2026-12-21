@@ -1,0 +1,246 @@
+"""Registry of open-source robot arms available in MuJoCo MJCF format."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class ArmSpec:
+    id: str
+    name: str
+    description_name: str  # robot_descriptions MJCF identifier
+    dof: int
+    reach_m: float
+    payload_kg: float
+    has_built_in_gripper: bool
+    tier: str  # "canonical" | "extended" | "low_cost"
+    ee_body_hints: tuple[str, ...] = field(default_factory=tuple)
+    notes: str = ""
+
+
+ARMS: dict[str, ArmSpec] = {
+    "panda": ArmSpec(
+        id="panda",
+        name="Franka Emika Panda",
+        description_name="panda_mj_description",
+        dof=7,
+        reach_m=0.855,
+        payload_kg=3.0,
+        has_built_in_gripper=True,
+        tier="canonical",
+        ee_body_hints=("hand", "link7", "attachment"),
+        notes="De facto manipulation baseline; built-in parallel-jaw hand.",
+    ),
+    "fr3": ArmSpec(
+        id="fr3",
+        name="Franka Research 3",
+        description_name="fr3_mj_description",
+        dof=7,
+        reach_m=0.855,
+        payload_kg=3.0,
+        has_built_in_gripper=False,
+        tier="canonical",
+        ee_body_hints=("fr3_link7", "fr3_link8", "link7"),
+        notes="Successor to Panda with torque sensing; bare flange.",
+    ),
+    "ur5e": ArmSpec(
+        id="ur5e",
+        name="Universal Robots UR5e",
+        description_name="ur5e_mj_description",
+        dof=6,
+        reach_m=0.85,
+        payload_kg=5.0,
+        has_built_in_gripper=False,
+        tier="canonical",
+        ee_body_hints=("wrist_3_link", "attachment_site", "tool0"),
+        notes="6-DoF industrial cobot baseline.",
+    ),
+    "ur10e": ArmSpec(
+        id="ur10e",
+        name="Universal Robots UR10e",
+        description_name="ur10e_mj_description",
+        dof=6,
+        reach_m=1.30,
+        payload_kg=12.5,
+        has_built_in_gripper=False,
+        tier="extended",
+        ee_body_hints=("wrist_3_link", "tool0"),
+        notes="Long-reach heavy-payload 6-DoF cobot.",
+    ),
+    "iiwa14": ArmSpec(
+        id="iiwa14",
+        name="KUKA LBR iiwa 14",
+        description_name="iiwa14_mj_description",
+        dof=7,
+        reach_m=0.82,
+        payload_kg=14.0,
+        has_built_in_gripper=False,
+        tier="canonical",
+        ee_body_hints=("link7", "iiwa_link_7"),
+        notes="7-DoF torque-controlled industrial arm.",
+    ),
+    "xarm7": ArmSpec(
+        id="xarm7",
+        name="UFACTORY xArm 7",
+        description_name="xarm7_mj_description",
+        dof=7,
+        reach_m=0.70,
+        payload_kg=3.5,
+        has_built_in_gripper=True,
+        tier="canonical",
+        ee_body_hints=("link7", "xarm_gripper_base_link"),
+        notes="Popular mid-cost 7-DoF research arm.",
+    ),
+    "gen3": ArmSpec(
+        id="gen3",
+        name="Kinova Gen3 7-DoF",
+        description_name="gen3_mj_description",
+        dof=7,
+        reach_m=0.902,
+        payload_kg=4.0,
+        has_built_in_gripper=False,
+        tier="canonical",
+        ee_body_hints=("bracelet_link", "end_effector_link"),
+        notes="Lightweight 7-DoF arm common in mobile manipulation.",
+    ),
+    "sawyer": ArmSpec(
+        id="sawyer",
+        name="Rethink Robotics Sawyer",
+        description_name="sawyer_mj_description",
+        dof=7,
+        reach_m=1.26,
+        payload_kg=4.0,
+        has_built_in_gripper=False,
+        tier="extended",
+        ee_body_hints=("right_l6", "right_hand"),
+        notes="7-DoF series-elastic actuator arm.",
+    ),
+    "rizon4": ArmSpec(
+        id="rizon4",
+        name="Flexiv Rizon 4",
+        description_name="rizon4_mj_description",
+        dof=7,
+        reach_m=0.80,
+        payload_kg=4.0,
+        has_built_in_gripper=False,
+        tier="extended",
+        ee_body_hints=("link7", "flange"),
+        notes="Force-controlled adaptive 7-DoF arm.",
+    ),
+    "z1": ArmSpec(
+        id="z1",
+        name="Unitree Z1",
+        description_name="z1_mj_description",
+        dof=6,
+        reach_m=0.74,
+        payload_kg=3.0,
+        has_built_in_gripper=False,
+        tier="extended",
+        ee_body_hints=("link06",),
+        notes="Lightweight 6-DoF arm often mounted on quadrupeds.",
+    ),
+    "piper": ArmSpec(
+        id="piper",
+        name="AgileX PiPER",
+        description_name="piper_mj_description",
+        dof=6,
+        reach_m=0.626,
+        payload_kg=1.5,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("link6", "gripper_base"),
+        notes="Low-cost 6-DoF desktop research arm.",
+    ),
+    "arx_l5": ArmSpec(
+        id="arx_l5",
+        name="ARX L5",
+        description_name="arx_l5_mj_description",
+        dof=6,
+        reach_m=0.63,
+        payload_kg=2.0,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("link6",),
+        notes="Lightweight 6-DoF arm used in bimanual setups.",
+    ),
+    "so_arm100": ArmSpec(
+        id="so_arm100",
+        name="SO-ARM100 (LeRobot)",
+        description_name="so_arm100_mj_description",
+        dof=5,
+        reach_m=0.40,
+        payload_kg=0.3,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("Fixed_Jaw", "Wrist_Pitch_Roll"),
+        notes="Open-source 3D-printed servo arm (~$110 BOM).",
+    ),
+    "so_arm101": ArmSpec(
+        id="so_arm101",
+        name="SO-ARM101 (LeRobot)",
+        description_name="so_arm101_mj_description",
+        dof=5,
+        reach_m=0.40,
+        payload_kg=0.3,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("gripper", "wrist_roll"),
+        notes="Updated SO-ARM100 with improved gear ratios.",
+    ),
+    "low_cost_robot_arm": ArmSpec(
+        id="low_cost_robot_arm",
+        name="Koch v1.1 Low-Cost Arm",
+        description_name="low_cost_robot_arm_mj_description",
+        dof=5,
+        reach_m=0.38,
+        payload_kg=0.25,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("gripper_static",),
+        notes="Dynamixel-based ~$250 open-source tabletop arm.",
+    ),
+    "widow": ArmSpec(
+        id="widow",
+        name="Trossen WidowX 250s",
+        description_name="widow_mj_description",
+        dof=6,
+        reach_m=0.65,
+        payload_kg=0.25,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("wx250s/ee_gripper_link", "wrist_link"),
+        notes="BridgeData / ALOHA tabletop arm.",
+    ),
+    "viper": ArmSpec(
+        id="viper",
+        name="Trossen ViperX 300s",
+        description_name="viper_mj_description",
+        dof=6,
+        reach_m=0.75,
+        payload_kg=0.75,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("vx300s/ee_gripper_link",),
+        notes="ALOHA follower arm.",
+    ),
+    "yam": ArmSpec(
+        id="yam",
+        name="I2RT YAM",
+        description_name="yam_mj_description",
+        dof=6,
+        reach_m=0.65,
+        payload_kg=2.0,
+        has_built_in_gripper=True,
+        tier="low_cost",
+        ee_body_hints=("link_6",),
+        notes="Open-source 6-DoF desktop manipulation arm.",
+    ),
+}
+
+
+def list_arms(tier: str | None = None) -> list[ArmSpec]:
+    arms = list(ARMS.values())
+    if tier is not None:
+        arms = [a for a in arms if a.tier == tier]
+    return arms

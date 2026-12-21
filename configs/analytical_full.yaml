@@ -1,0 +1,57 @@
+# Full analytical controller matrix across open-source arms, hands, controllers, and tasks
+# Runs in ~1-3 hours on CPU (or <15 minutes on multi-core VM)
+strategy: factored
+mode: analytical
+seeds: 5
+
+canonical_arm: panda
+canonical_hand: builtin
+canonical_controller: osc_pose
+
+arms:
+  - panda
+  - fr3
+  - ur5e
+  - ur10e
+  - iiwa14
+  - xarm7
+  - gen3
+  - sawyer
+  - rizon4
+  - z1
+  - piper
+  - arx_l5
+  - so_arm100
+  - so_arm101
+  - low_cost_robot_arm
+  - widow
+  - viper
+  - yam
+
+hands:
+  - builtin
+  - robotiq_2f85
+  - allegro_hand
+  - leap_hand
+  - shadow_hand
+  - shadow_dexee
+  - ability_hand
+  - aero_hand_open
+
+controllers:
+  - ik_dls
+  - osc_pose
+  - joint_pd
+  - var_impedance
+
+tasks:
+  - reach
+  - track_circle
+  - push_cube
+  - lift_cube
+  - pick_place
+  - stack_cubes
+  - peg_insert
+  - drawer_open
+  - door_open
+  - in_hand_reorient
