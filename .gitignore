@@ -18,6 +18,7 @@ venv/
 results/
 checkpoints/
 logs/
+MUJOCO_LOG.TXT
 *.jsonl
 *.csv
 !examples/*.csv
