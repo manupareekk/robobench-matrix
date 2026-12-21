@@ -10,7 +10,7 @@ from typing import Iterable
 import yaml
 
 from robobench.controllers import CONTROLLERS
-from robobench.registry import ARMS, HANDS
+from robobench.registry import ARMS, HANDS, discover_all_models
 from robobench.tasks import TASKS
 
 
@@ -21,16 +21,35 @@ class MatrixCell:
     controller_id: str
     task_id: str
     mode: str = "analytical"  # "analytical" | "rl_mjx"
+    obs_mode: str = "state"  # "state" | "vision"
     seeds: int = 3
 
     @property
     def key(self) -> str:
-        return f"{self.mode}|{self.arm_id}|{self.hand_id}|{self.controller_id}|{self.task_id}"
+        return f"{self.mode}|{self.obs_mode}|{self.arm_id}|{self.hand_id}|{self.controller_id}|{self.task_id}"
+
+
+def shard_cells(cells: list[MatrixCell], shard_index: int = 0, num_shards: int = 1) -> list[MatrixCell]:
+    """Deterministically partition a large sweep across N Spot VMs or TPU workers."""
+    if num_shards <= 1:
+        return cells
+    if not (0 <= shard_index < num_shards):
+        raise ValueError(f"shard_index={shard_index} out of range for num_shards={num_shards}")
+    return [c for i, c in enumerate(cells) if i % num_shards == shard_index]
 
 
 def load_config(path: str | Path) -> dict:
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def _resolve_axis(val, curated_keys: list[str], auto_tags: tuple[str, ...], include_builtin: bool = False) -> list[str]:
+    if val == "all":
+        return (["builtin"] if include_builtin else []) + curated_keys
+    if val == "all_autodiscovered":
+        discovered = [m.name for m in discover_all_models(tags=auto_tags, include_urdf=True)]
+        return (["builtin"] if include_builtin else []) + discovered
+    return list(val)
 
 
 def build_matrix(config: dict) -> list[MatrixCell]:
@@ -45,12 +64,22 @@ def build_matrix(config: dict) -> list[MatrixCell]:
     """
     strategy = config.get("strategy", "factored")
     mode = config.get("mode", "analytical")
+    obs_mode = config.get("obs_mode", "state")
     seeds = int(config.get("seeds", 3))
 
-    arms = config.get("arms", ["panda", "ur5e", "iiwa14"])
-    hands = config.get("hands", ["builtin", "robotiq_2f85", "allegro_hand", "leap_hand"])
-    controllers = config.get("controllers", list(CONTROLLERS.keys()))
-    tasks = config.get("tasks", list(TASKS.keys()))
+    arms = _resolve_axis(config.get("arms", ["panda", "ur5e", "iiwa14"]), list(ARMS.keys()), ("arm",))
+    hands = _resolve_axis(
+        config.get("hands", ["builtin", "robotiq_2f85", "allegro_hand", "leap_hand"]),
+        list(HANDS.keys()),
+        ("end_effector",),
+        include_builtin=True,
+    )
+    controllers = (
+        list(CONTROLLERS.keys())
+        if config.get("controllers") == "all"
+        else list(config.get("controllers", list(CONTROLLERS.keys())))
+    )
+    tasks = list(TASKS.keys()) if config.get("tasks") == "all" else list(config.get("tasks", list(TASKS.keys())))
 
     canonical_arm = config.get("canonical_arm", arms[0])
     canonical_hand = config.get("canonical_hand", hands[0])
@@ -63,9 +92,25 @@ def build_matrix(config: dict) -> list[MatrixCell]:
         if task_spec.hand_only:
             if h == "builtin":
                 return
-            cell = MatrixCell(arm_id="none", hand_id=h, controller_id="hand_synergy" if mode == "analytical" else c, task_id=t, mode=mode, seeds=seeds)
+            cell = MatrixCell(
+                arm_id="none",
+                hand_id=h,
+                controller_id="hand_synergy" if mode == "analytical" else c,
+                task_id=t,
+                mode=mode,
+                obs_mode=obs_mode,
+                seeds=seeds,
+            )
         else:
-            cell = MatrixCell(arm_id=a, hand_id=h, controller_id=c, task_id=t, mode=mode, seeds=seeds)
+            cell = MatrixCell(
+                arm_id=a,
+                hand_id=h,
+                controller_id=c,
+                task_id=t,
+                mode=mode,
+                obs_mode=obs_mode,
+                seeds=seeds,
+            )
         cells[cell.key] = cell
 
     if strategy == "cartesian":
@@ -115,7 +160,8 @@ def estimate_compute(cells: Iterable[MatrixCell]) -> dict:
             # Vectorized MJX/IsaacLab throughput: ~100M steps/hr on A100/4090 for arms, ~35M/hr for dexterous hands
             is_dex = cell.hand_id in HANDS and HANDS[cell.hand_id].category == "dexterous"
             steps_per_hr = 35.0 if is_dex else 100.0
-            hrs_per_seed = task.rl_steps_millions / steps_per_hr
+            vision_mult = 4.0 if cell.obs_mode == "vision" else 1.0
+            hrs_per_seed = (task.rl_steps_millions / steps_per_hr) * vision_mult
             total_gpu_hours += hrs_per_seed * cell.seeds
 
     # Cost projections (Dec 2026 rates)

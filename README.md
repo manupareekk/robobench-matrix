@@ -4,17 +4,17 @@ Cross-embodiment robotics benchmark matrix comparing **open-source robot arms, h
 
 ## What is included
 
-- **18 open-source robot arms** (auto-fetched via `robot_descriptions` / MuJoCo Menagerie): `panda`, `fr3`, `ur5e`, `ur10e`, `iiwa14`, `xarm7`, `gen3`, `sawyer`, `rizon4`, `z1`, `piper`, `arx_l5`, `so_arm100`, `so_arm101`, `low_cost_robot_arm`, `widow`, `viper`, `yam`.
-- **8 open-source hands & grippers**: `robotiq_2f85`, `robotiq_2f85_v4`, `allegro_hand`, `leap_hand`, `shadow_hand`, `shadow_dexee`, `ability_hand`, `aero_hand_open`.
+- **18 curated MJCF arms + 209+ autodiscovered open-source models** (via `robot_descriptions` / MuJoCo Menagerie, including URDF→MJCF auto-sanitization via `robobench audit-models`): `panda`, `fr3`, `ur5e`, `ur10e`, `iiwa14`, `xarm7`, `gen3`, `sawyer`, `rizon4`, `z1`, `piper`, `arx_l5`, `so_arm100`, `so_arm101`, `low_cost_robot_arm`, `widow`, `viper`, `yam`, plus 71 arms & 16 hands autodiscovered.
+- **8 curated MJCF hands & grippers**: `robotiq_2f85`, `robotiq_2f85_v4`, `allegro_hand`, `leap_hand`, `shadow_hand`, `shadow_dexee`, `ability_hand`, `aero_hand_open`.
 - **9 multi-module platforms**: `aloha`, `openarm_v1`, `openarm_v2`, `stretch_3`, `rby1`, `tiago_pp`, `unitree_g1`, `unitree_h1_2`, `apollo`.
-- **4 analytical controllers + GPU MJX RL**:
+- **4 analytical controllers + GPU MJX RL + RGB/Depth vision wrapper**:
   - `ik_dls` (Damped Least-Squares Jacobian IK)
   - `osc_pose` (Operational Space Control with gravity compensation)
   - `joint_pd` (Joint-space PD + gravity compensation)
   - `var_impedance` (Contact-adaptive Variable End-Effector Impedance)
-  - `rl_mjx` (JAX/MJX GPU-vectorized RL runner, runs on NVIDIA GPUs & Google TPUs)
-- **10 canonical manipulation tasks** (programmatically built via MuJoCo 3.x `MjSpec` and scaled to each arm's reach): `reach`, `track_circle`, `push_cube`, `lift_cube`, `pick_place`, `stack_cubes`, `peg_insert`, `drawer_open`, `door_open`, `in_hand_reorient`.
-- **Factored & Cartesian matrix planner** with GPU-hour/cost estimation, **Spot-safe append-only JSONL checkpointing**, and automated **Markdown + CSV leaderboards**.
+  - `rl_mjx` (JAX/MJX GPU-vectorized RL runner for NVIDIA GPUs & Google Cloud TPUs)
+- **25 canonical manipulation tasks** (programmatically built via MuJoCo 3.x `MjSpec` and scaled to each arm's reach): `reach`, `track_circle`, `push_cube`, `lift_cube`, `pick_place`, `stack_cubes`, `peg_insert`, `drawer_open`, `door_open`, `in_hand_reorient`, `turn_valve`, `flip_switch`, `wipe_surface`, `pour_beads`, `hammer_nail`, `insert_key`, `unscrew_cap`, `cloth_fold_proxy`, `sort_objects`, `hang_mug`, `bimanual_handover`, `bimanual_lift_tray`, `mobile_fetch`, `in_hand_spin`, `in_hand_pinch_transfer`.
+- **Factored, Full-Cartesian & Every-Open-Source-Model configs** with deterministic `--shard-index / --num-shards` multi-VM/TPU splitting, GPU-hour/cost estimation, **Spot-safe append-only JSONL checkpointing**, and automated **Markdown + CSV leaderboards**.
 
 ---
 
@@ -69,7 +69,21 @@ GCS_BUCKET=gs://your-robobench-bucket MAX_HOURS=6 \
   bash scripts/gcp_spot_launch.sh
 ```
 
-### 4. Manual GPU VM (RunPod / Vast.ai / Lambda / local NVIDIA GPU)
+### 4. Full-scale sharded sweeps (Multi-VM Spot / Google TRC TPU)
+Audit all 209+ open-source models (MJCF + URDF sanitizer) first:
+```bash
+robobench audit-models --tags arm,end_effector --output results/model_audit.json
+```
+Estimate or run the full Cartesian sweeps (`configs/full_cartesian_rl.yaml` or `configs/every_opensource_model.yaml`) sharded across `N` workers or TPU slices:
+```bash
+robobench estimate --config configs/full_cartesian_rl.yaml
+robobench estimate --config configs/every_opensource_model.yaml
+
+# Run shard i of N on a Google TRC TPU VM:
+SHARD_INDEX=0 NUM_SHARDS=32 GCS_BUCKET=gs://your-robobench-bucket bash scripts/tpu_trc_launch.sh
+```
+
+### 5. Manual GPU VM (RunPod / Vast.ai / Lambda / local NVIDIA GPU)
 ```bash
 bash scripts/setup_gpu_vm.sh
 source .venv/bin/activate

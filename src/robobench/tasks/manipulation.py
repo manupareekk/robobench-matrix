@@ -277,6 +277,10 @@ TASKS: dict[str, TaskSpec] = {
     ),
 }
 
+from .extended import EXTENDED_TASKS  # noqa: E402
+
+TASKS.update(EXTENDED_TASKS)
+
 
 def list_tasks(category: str | None = None) -> list[TaskSpec]:
     tasks = list(TASKS.values())

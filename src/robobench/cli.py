@@ -9,7 +9,7 @@ from pathlib import Path
 from tabulate import tabulate
 
 from robobench.controllers import CONTROLLERS
-from robobench.registry import ARMS, HANDS, MODULES
+from robobench.registry import ARMS, HANDS, MODULES, audit_all_models, discover_all_models
 from robobench.reporting import write_report
 from robobench.runners import (
     build_matrix,
@@ -17,6 +17,7 @@ from robobench.runners import (
     load_config,
     run_analytical_sweep,
     run_rl_sweep,
+    shard_cells,
 )
 from robobench.tasks import TASKS
 
@@ -66,14 +67,14 @@ def _cmd_list(_args) -> None:
 
 def _cmd_estimate(args) -> None:
     cfg = load_config(args.config)
-    cells = build_matrix(cfg)
+    cells = shard_cells(build_matrix(cfg), args.shard_index, args.num_shards)
     est = estimate_compute(cells)
     print(json.dumps(est, indent=2))
 
 
 def _cmd_run(args) -> None:
     cfg = load_config(args.config)
-    cells = build_matrix(cfg)
+    cells = shard_cells(build_matrix(cfg), args.shard_index, args.num_shards)
     out = Path(args.output)
     run_analytical_sweep(cells, output_path=out, workers=args.workers, resume=not args.no_resume)
     md_out = out.with_suffix(".md")
@@ -85,7 +86,7 @@ def _cmd_run(args) -> None:
 def _cmd_rl(args) -> None:
     cfg = load_config(args.config)
     cfg["mode"] = "rl_mjx"
-    cells = build_matrix(cfg)
+    cells = shard_cells(build_matrix(cfg), args.shard_index, args.num_shards)
     out = Path(args.output)
     run_rl_sweep(
         cells,
@@ -99,6 +100,20 @@ def _cmd_rl(args) -> None:
     csv_out = out.with_suffix(".csv")
     write_report(out, md_out=md_out, csv_out=csv_out)
     print(f"RL report written to {md_out} and {csv_out}")
+
+
+def _cmd_audit(args) -> None:
+    tags = tuple(args.tags.split(",")) if args.tags else None
+    models = discover_all_models(tags=tags, include_urdf=not args.mjcf_only)
+    print(f"Discovered {len(models)} open-source models (mjcf_only={args.mjcf_only}). Auditing...")
+    report = audit_all_models(
+        tags=tags,
+        include_urdf=not args.mjcf_only,
+        limit=args.limit,
+        output_json=args.output,
+    )
+    ok = sum(1 for r in report if r["status"] == "ok")
+    print(f"Audit complete: {ok}/{len(report)} compiled cleanly -> saved to {args.output}")
 
 
 def _cmd_report(args) -> None:
@@ -115,12 +130,16 @@ def main() -> None:
 
     p_est = sub.add_parser("estimate", help="Estimate cells, GPU-hours, and AWS/GCP cost for a sweep config.")
     p_est.add_argument("--config", required=True)
+    p_est.add_argument("--shard-index", type=int, default=0)
+    p_est.add_argument("--num-shards", type=int, default=1)
     p_est.set_defaults(func=_cmd_estimate)
 
     p_run = sub.add_parser("run", help="Run an analytical controller benchmark sweep (CPU/GPU, resumable).")
     p_run.add_argument("--config", required=True)
     p_run.add_argument("--output", default="results/analytical.jsonl")
     p_run.add_argument("--workers", type=int, default=1)
+    p_run.add_argument("--shard-index", type=int, default=0)
+    p_run.add_argument("--num-shards", type=int, default=1)
     p_run.add_argument("--no-resume", action="store_true")
     p_run.set_defaults(func=_cmd_run)
 
@@ -130,8 +149,17 @@ def main() -> None:
     p_rl.add_argument("--num-envs", type=int, default=1024)
     p_rl.add_argument("--total-steps", type=int, default=2_000_000)
     p_rl.add_argument("--checkpoint-dir", default="checkpoints")
+    p_rl.add_argument("--shard-index", type=int, default=0)
+    p_rl.add_argument("--num-shards", type=int, default=1)
     p_rl.add_argument("--no-resume", action="store_true")
     p_rl.set_defaults(func=_cmd_rl)
+
+    p_audit = sub.add_parser("audit-models", help="Audit all 209+ open-source robot_descriptions models (MJCF + URDF).")
+    p_audit.add_argument("--tags", default="arm,end_effector")
+    p_audit.add_argument("--mjcf-only", action="store_true")
+    p_audit.add_argument("--limit", type=int, default=0)
+    p_audit.add_argument("--output", default="results/model_audit.json")
+    p_audit.set_defaults(func=_cmd_audit)
 
     p_rep = sub.add_parser("report", help="Generate Markdown leaderboard and CSV from a JSONL results file.")
     p_rep.add_argument("--input", required=True)

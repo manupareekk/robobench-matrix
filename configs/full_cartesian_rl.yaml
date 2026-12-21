@@ -1,0 +1,12 @@
+# Full Cartesian RL benchmark across all 18 curated MJCF arms x 8 hands x 4 controllers x 25 tasks
+# Designed for sharded execution across N Spot VMs or a Google Cloud TRC TPU v4/v5e slice:
+#   robobench rl --config configs/full_cartesian_rl.yaml --shard-index 0 --num-shards 32
+strategy: cartesian
+mode: rl_mjx
+obs_mode: state
+seeds: 3
+
+arms: all
+hands: all
+controllers: all
+tasks: all

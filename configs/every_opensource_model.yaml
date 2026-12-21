@@ -1,0 +1,12 @@
+# Maximum-scope benchmark: ALL autodiscovered open-source arms (71) x hands (16) from robot_descriptions
+# Includes both MJCF and URDF models (sanitized via load_and_sanitize_spec) across all 25 tasks.
+# Run `robobench audit-models` first to inspect per-model URDF compilation readiness.
+strategy: cartesian
+mode: rl_mjx
+obs_mode: vision
+seeds: 3
+
+arms: all_autodiscovered
+hands: all_autodiscovered
+controllers: all
+tasks: all
